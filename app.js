@@ -603,7 +603,7 @@ async function saveDrawing() {
 async function downloadDrawing() {
   if (!board.canvas) return;
   const blob = await canvasBlob("image/png");
-  downloadBlob(`sm-rajz-${TODAY}.png`, blob);
+  downloadBlob(`evapp-rajz-${TODAY}.png`, blob);
 }
 function downloadBlob(name, blob) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 async function openArt(id) {
@@ -1062,7 +1062,7 @@ const autoName = (it, cat) => (it.type && it.type !== "egyeb" ? `${SH[it.shade] 
 function shadeChooser(d, attr) {
   const pal = (d.palette || []).filter((x) => FAM[x.f]);
   return `${pal.length > 1 ? `<div class="note" style="margin:10px 0 6px">A fotón talált színek:</div><div class="famchips">${pal.map((x, i) => `<button type="button" class="famchip ${d.hex === x.hex ? "on" : ""}" ${attr} data-p="${i}">${swatch(x.f, x.hex)}${esc(x.s && SH[x.s] ? SH[x.s].n : famName(x.f))} <span class="note num">${x.p}%</span></button>`).join("")}</div>` : ""}
-   <div class="note" style="margin:10px 0 6px">Makramé zsinórszínek – koppints a megfelelőre:</div>
+   <div class="note" style="margin:10px 0 6px">Színek – koppints a megfelelőre:</div>
    <div class="shades">${FAMS.map(([fk]) => SHADES.filter((s) => s[2] === fk).map((s) => `<button type="button" class="shade ${d.shade === s[0] ? "on" : ""} ${s[0] === "tarka" ? "tarka" : ""}" style="background:${s[3]}" ${attr} data-s="${s[0]}" title="${esc(s[1])}" aria-label="${esc(s[1])}"></button>`).join("")).join("")}</div>
    <div class="note" style="margin-top:6px">Kiválasztva: <b>${esc(shadeName(d))}</b> (${esc(famName(d.fam))})</div>`;
 }
@@ -1916,7 +1916,7 @@ function csvReport() {
 }
 function exportJson() {
   const d = data();
-  return JSON.stringify({ app: "sm-home-dekor", version: 2, exported: new Date().toISOString(), settings: d.settings, business: d.biz, orders: d.orders, expenses: d.expenses, docs: d.docs, stock: d.stock, products: d.products }, null, 1);
+  return JSON.stringify({ app: "evapp", version: 2, exported: new Date().toISOString(), settings: d.settings, business: d.biz, orders: d.orders, expenses: d.expenses, docs: d.docs, stock: d.stock, products: d.products }, null, 1);
 }
 function importData(obj, quietToast) {
   const os = (obj && obj.orders) || {}, es = (obj && obj.expenses) || {};
@@ -2041,9 +2041,9 @@ const A = {
   repSet: (b) => { ui.rep.kind = b.dataset.kind; ui.rep.n = +b.dataset.n; render(true); },
   repYear: (b) => { ui.rep.year += +b.dataset.k; render(true); },
   print: () => window.print(),
-  repCsv: () => downloadFile(`sm-home-dekor-bevetel-${periodOf(ui.rep).file}.csv`, csvReport(), "text/csv;charset=utf-8"),
-  exportJson: () => downloadFile(`sm-home-dekor-mentes-${TODAY}.json`, exportJson(), "application/json"),
-  exportCsv: () => downloadFile(`sm-home-dekor-${ui.month}.csv`, csvMonth(), "text/csv;charset=utf-8"),
+  repCsv: () => downloadFile(`evapp-bevetel-${periodOf(ui.rep).file}.csv`, csvReport(), "text/csv;charset=utf-8"),
+  exportJson: () => downloadFile(`evapp-mentes-${TODAY}.json`, exportJson(), "application/json"),
+  exportCsv: () => downloadFile(`evapp-${ui.month}.csv`, csvMonth(), "text/csv;charset=utf-8"),
   importJson: () => document.getElementById("importFile").click(),
   sample: () => { importData(sampleData(), true); ui.tab = "home"; saveUi(); render(true); toast("Mintaadatok betöltve"); },
   clearSample: () => { let n = 0; for (const [id, r] of Object.entries(store.recs)) if (r && !r.deleted && r.data && r.data.sample) { delRec(id, { quiet: true }); n++; } render(true); toast(`${n} mintatétel törölve`); },
