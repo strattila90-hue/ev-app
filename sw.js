@@ -4,7 +4,7 @@
 //   háttérben frissítve. Így net nélkül is elindul az app.
 // - A termékfotók bélyegképeit és a felismerő modellt az app maga tárolja (evapp-thumbs, transformers-cache),
 //   ezeket frissítéskor sem töröljük.
-const CACHE = 'evapp-shell-v3.1.1';
+const CACHE = 'evapp-shell-v3.2.0';
 const CDN = 'evapp-cdn-v1';
 const KEEP = [CACHE, CDN, 'evapp-thumbs'];
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png'];

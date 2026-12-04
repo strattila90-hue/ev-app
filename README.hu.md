@@ -6,8 +6,12 @@
 > rendelésnapló (több tétellel), kiadások, haszon, árukészlet és NAV bevételi kimutatás.
 
 Az EVAPP bárkinek ingyen használható: megosztod a linket vagy a QR-kódot, a másik ember
-megnyitja, regisztrál a saját e-mail címével, és telepíti a saját telefonjára.
-Mindenki csak a saját adatait látja (Supabase sorszintű védelem).
+megnyitja, és telepíti a saját telefonjára. **Nem kell regisztráció**: az app azonnal indul,
+az adatok a telefonon maradnak. Aki több eszközön is használná, a Beállításokban bekapcsolhatja
+a **felhős mentést** (e-mail + jelszó); ilyenkor mindenki csak a saját adatait látja
+(Supabase sorszintű védelem), és a dokumentumtár is elérhető.
+
+Élő cím: **https://strattila90-hue.github.io/ev-app/** · Letöltési segédlet: `telepitesi-segedlet.png`
 
 ## Mit tud
 

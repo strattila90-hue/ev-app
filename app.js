@@ -5,7 +5,10 @@
 
 /* ---------- Alapok ---------- */
 const CFG = window.SMHD_CONFIG || {};
-const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+/* Regisztráció nélkül indul (helyi mód, minden adat a telefonon). A felhős mentés a Beállításokban kapcsolható be. */
+const CLOUD_CFG = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+const CLOUD_KEY = "evapp-cloud";
+const CLOUD = CLOUD_CFG && (() => { try { return localStorage.getItem(CLOUD_KEY) === "1"; } catch (e) { return false; } })();
 /* Az app címe (gyökérben és almappában, pl. GitHub Pages /ev-app/ alatt is működik) */
 const APP_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
 const LS_KEY = "evapp-store-v2", LS_UI = "evapp-ui-v2";
@@ -79,6 +82,7 @@ window.addEventListener("pagehide", persist);
 function resetStore() { store.recs = {}; store.dirty = {}; store.lastSync = null; ver++; persist(); }
 
 let ui = { tab: "home", month: ymOf(TODAY), day: TODAY, year: +TODAY.slice(0, 4), rep: { year: +TODAY.slice(0, 4), kind: "q", n: Math.floor((+TODAY.slice(5, 7) - 1) / 3) + 1 }, auth: "login", recovery: false };
+try { if (sessionStorage.getItem("evapp-signup")) { sessionStorage.removeItem("evapp-signup"); ui.auth = "signup"; } } catch (e) {}
 try { const u = JSON.parse(localStorage.getItem(LS_UI) || "null"); if (u && ["home", "log", "new", "exp", "more", "prod", "stock", "nav", "biz", "motiv", "draw", "set"].includes(u.tab)) ui.tab = u.tab; if (u) { if (u.prodSort) ui.prodSort = u.prodSort; if (u.prodCat) ui.prodCat = u.prodCat; if (u.prodView) ui.prodView = u.prodView; } } catch (e) {}
 function saveUi() { try { localStorage.setItem(LS_UI, JSON.stringify({ tab: ui.tab, prodSort: ui.prodSort, prodCat: ui.prodCat, prodView: ui.prodView })); } catch (e) {} }
 
@@ -261,7 +265,7 @@ const MORE = [
   ["Vállalkozás", [["biz", "Cég adatai", "Adószám, hivatalos dokumentumok"], ["set", "Beállítások", "Termékárak, mentés, telepítés"], ["share", "Megosztás", "Link és QR-kód másoknak"]]],
   ["Magamnak", [["motiv", "Motiváció", "Miért csinálom, céljaim"], ["draw", "Rajztábla", "Vázlatok, kikapcsolódás"]]]
 ];
-const SHELL_OK = (document.querySelector('meta[name="evapp-shell"]') || {}).content === "3.1.1";
+const SHELL_OK = (document.querySelector('meta[name="evapp-shell"]') || {}).content === "3.2.0";
 
 /* ---------- Állapotjelző ---------- */
 function paintStatus() {
@@ -335,6 +339,7 @@ function vAuth() {
     <div class="btns" style="justify-content:space-between">
       ${m === "login" ? '<button type="button" class="btn link" data-action="authMode" data-m="signup">Új fiók</button><button type="button" class="btn link" data-action="authMode" data-m="reset">Elfelejtett jelszó</button>' : '<button type="button" class="btn link" data-action="authMode" data-m="login">Vissza a belépéshez</button>'}
     </div>
+    <button type="button" class="btn wide" data-action="cloudOff">Mégse – fiók nélkül használom</button>
     ${m === "login" ? '<p class="note" style="margin:0">Nem emlékszel, melyik e-mail címmel regisztráltál? <b>Ne hozz létre új fiókot</b> – az új fiók üres lenne, a régi adatok a régi fiókban maradnak. Szólj annak, aki a rendszert kezeli, ő megkeresi a címet.</p>' : ""}
     </form>`;
 }
@@ -1504,7 +1509,7 @@ function vBiz() {
    <div class="addline" style="margin:0 0 12px;flex-wrap:wrap"><select class="in-ctl" id="docLabel" style="flex:1;min-width:180px">${DOC_LABELS.map((l) => `<option>${esc(l)}</option>`).join("")}</select><button type="button" class="btn primary" data-action="pickDoc" ${online() ? "" : "disabled"}>Fotó / fájl feltöltése</button></div>
    ${online() ? "" : '<p class="note">Feltöltéshez internetkapcsolat kell.</p>'}
    ${docs.length ? `<div class="docs">${docs.map(([id, d]) => `<div class="doc"><button type="button" class="thumb" data-action="openDoc" data-id="${esc(id)}" aria-label="${esc(d.name)} megnyitása">${/^image\//.test(d.type) ? `<img alt="" data-thumb="${esc(d.path)}" hidden>${I.file}` : I.file}</button><div class="info"><b>${esc(d.label || "Dokumentum")}</b><span>${esc(d.name)}</span><span class="num">${esc(fullDate(d.uploaded))} · ${fmtSize(d.size || 0)}</span></div><div class="acts">${uiConfirm === "doc:" + id ? `<button type="button" class="btn small danger solid" data-action="delDoc" data-id="${esc(id)}">Törlés</button><button type="button" class="btn small" data-action="cancelConfirm">Mégse</button>` : `<button type="button" class="btn small danger" data-action="askDelDoc" data-id="${esc(id)}">Törlés</button>`}</div></div>`).join("")}</div>` : '<p class="note" style="margin:0">Még nincs feltöltött dokumentum.</p>'}`
-   : `<p class="note" style="margin:0">Dokumentumokat felhős mentéssel lehet tárolni. ${CLOUD ? "Lépj be a feltöltéshez." : "Állítsd be a Supabase kapcsolatot a config.js fájlban (lásd README)."}</p>`}
+   : `<p class="note" style="margin:0">Dokumentumokat felhős mentéssel lehet tárolni. ${CLOUD ? "Lépj be a feltöltéshez." : CLOUD_CFG ? "Kapcsold be a felhős mentést a Beállításokban." : "Állítsd be a Supabase kapcsolatot a config.js fájlban (lásd README)."}</p>`}
   </div></div>`;
 }
 
@@ -1525,6 +1530,9 @@ function vSet() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const pend = Object.keys(store.dirty).length;
   return `<h2 class="page-title">Beállítások</h2><div class="stack">
+  ${CLOUD_CFG && !CLOUD ? `<div class="card"><div class="section-title">Felhős mentés (nem kötelező)</div>
+    <p class="note" style="margin:0 0 10px">Most minden adat csak ezen a telefonon van, regisztráció nélkül. Ha bekapcsolod, e-mail címmel és jelszóval fiókot hozol létre: az adataid a felhőbe is mentődnek, másik telefonon vagy gépen is eléred őket, és a Cég adatai alatt dokumentumokat is tárolhatsz. A telefonon lévő eddigi adataid feltöltődnek.</p>
+    <button type="button" class="btn primary" data-action="cloudOn">Felhős mentés bekapcsolása</button></div>` : ""}
   ${CLOUD ? `<div class="card"><div class="section-title">Fiók és szinkron</div><div class="rows">
     <div class="row"><span>Belépve</span><b style="overflow-wrap:anywhere;text-align:right">${esc(auth.email || "—")}</b></div>
     <div class="row"><span>Állapot</span><span class="num">${esc(document.getElementById("status").textContent)}</span></div>
@@ -1540,11 +1548,11 @@ function vSet() {
      <p class="note" id="pwMsg" hidden style="margin:0"></p>
      <div class="btns"><button class="btn primary" type="submit">Új jelszó mentése</button></div>
      <p class="note" style="margin:0">Ha a jelenlegi jelszót nem tudod, lépj ki, és a belépésnél használd az „Elfelejtett jelszó” lehetőséget.</p></form>` : ""}</div>`
-  : `<div class="card"><div class="section-title">Mentés</div><p class="note" style="margin:0">Helyi mód: az adatok csak ezen a készüléken vannak. Felhős mentéshez töltsd ki a config.js fájlt (lásd README).</p></div>`}
+  : `<div class="card"><div class="section-title">Mentés</div><p class="note" style="margin:0">Helyi mód: az adatok csak ezen a készüléken vannak. ${CLOUD_CFG ? "Havonta érdemes biztonsági mentést letölteni, vagy fent bekapcsolni a felhős mentést." : "Felhős mentéshez töltsd ki a config.js fájlt (lásd README)."}</p></div>`}
 
   <div class="card" id="share"><div class="section-title">Telepítés és megosztás</div><div class="stack" style="gap:12px">
    ${standalone ? '<p class="note" style="margin:0">Az app telepítve fut ezen a készüléken.</p>' : installEvt ? '<button type="button" class="btn primary" data-action="install">Telepítés erre a telefonra</button>' : `<p class="note" style="margin:0">${ios ? "iPhone: Safariban a Megosztás gomb, majd „Főképernyőhöz adás”." : "Android: Chrome menü (⋮), majd „Alkalmazás telepítése” vagy „Hozzáadás a kezdőképernyőhöz”."}</p>`}
-   <p class="note" style="margin:0">Oszd meg bárkivel: a QR-kódot a telefon kamerájával beolvasva megnyílik az EVAPP, és a saját telefonjára telepítheti. Mindenki saját fiókot kap, az adatait csak ő látja.</p>
+   <p class="note" style="margin:0">Oszd meg bárkivel: a QR-kódot a telefon kamerájával beolvasva megnyílik az EVAPP, és a saját telefonjára telepítheti. Regisztráció nélkül azonnal használható, az adatai az ő telefonján maradnak.</p>
    <div class="qr" id="qrBox" aria-label="QR-kód az app címével"></div>
    <div class="copyline"><code>${esc(APP_URL)}</code><button type="button" class="btn small" data-action="copyLink">Másolás</button></div>
    ${navigator.share ? '<button type="button" class="btn primary wide" data-action="shareApp">Megosztás (Messenger, e-mail, SMS…)</button>' : ""}
@@ -1580,7 +1588,7 @@ function vSet() {
    <div class="btns"><button type="button" class="btn" data-action="sample">Mintaadatok betöltése</button><button type="button" class="btn" data-action="clearSample">Mintaadatok törlése</button>
    ${uiConfirm === "wipe" ? '<button type="button" class="btn danger solid" data-action="wipe">Igen, minden rendelés és kiadás törlése</button><button type="button" class="btn" data-action="cancelConfirm">Mégse</button>' : '<button type="button" class="btn danger" data-action="askWipe">Minden adat törlése</button>'}</div>
   </div></div>
-  <p class="note" style="text-align:center">EVAPP · Egyéni vállalkozás App · 3.1.1</p>
+  <p class="note" style="text-align:center">EVAPP · Egyéni vállalkozás App · 3.2.0</p>
   </div>`;
 }
 
@@ -2043,12 +2051,14 @@ const A = {
   askDelDoc: (b) => { uiConfirm = "doc:" + b.dataset.id; render(true); },
   cancelConfirm: () => { uiConfirm = null; render(true); },
   wipe: () => { uiConfirm = null; for (const [id, r] of Object.entries(store.recs)) if (r && !r.deleted && (r.kind === "order" || r.kind === "expense")) delRec(id, { quiet: true }); render(true); toast("Minden rendelés és kiadás törölve"); },
+  cloudOn: () => { try { localStorage.setItem(CLOUD_KEY, "1"); } catch (e) {} Object.keys(store.recs).forEach((id) => { store.dirty[id] = (store.dirty[id] || 0) + 1; }); store.uid = null; persist(); try { sessionStorage.setItem("evapp-signup", "1"); } catch (e) {} location.reload(); },
+  cloudOff: () => { try { localStorage.setItem(CLOUD_KEY, "0"); } catch (e) {} persist(); location.reload(); },
   logout: async () => { uiConfirm = null; try { await sb.auth.signOut(); } catch (e) {} store.uid = null; resetStore(); sync.firstDone = false; ui.tab = "home"; render(true); },
-  syncNow: () => { if (CLOUD && store.uid) { syncNow(); toast("Szinkronizálás…"); } },
+  syncNow: () => { if (CLOUD && store.uid) { syncNow(); toast("Szinkronizálás…"); } else if (!CLOUD) { ui.tab = "set"; saveUi(); render(true); window.scrollTo(0, 0); } },
   pwOpen: () => { ui.pwOpen = !ui.pwOpen; render(true); if (ui.pwOpen) { const el = document.getElementById("pw-old"); if (el) el.focus(); } },
   authMode: (b) => { ui.auth = b.dataset.m; auth.msg = ""; render(true); },
   install: async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; render(true); },
-  shareApp: async () => { try { await navigator.share({ title: "EVAPP – Egyéni vállalkozás App", text: "Rendelések, kiadások, haszon és NAV kimutatás egy helyen. Telepítsd a telefonodra:", url: APP_URL }); } catch (e) {} },
+  shareApp: async () => { try { await navigator.share({ title: "EVAPP – Egyéni vállalkozás App", text: "Rendelések, kiadások, haszon és NAV kimutatás egy helyen, regisztráció nélkül. Telepítsd a telefonodra:", url: APP_URL }); } catch (e) {} },
   copyLink: async () => { try { await navigator.clipboard.writeText(APP_URL); toast("Link másolva"); } catch (e) { toast("Jelöld ki és másold a linket kézzel."); } },
   pickDoc: () => document.getElementById("docFile").click(),
   openDoc: (b) => openDoc(b.dataset.id),
