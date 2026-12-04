@@ -4,10 +4,10 @@
 //   háttérben frissítve. Így net nélkül is elindul az app.
 // - A termékfotók bélyegképeit és a felismerő modellt az app maga tárolja (evapp-thumbs, transformers-cache),
 //   ezeket frissítéskor sem töröljük.
-const CACHE = 'evapp-shell-v3.1.0';
+const CACHE = 'evapp-shell-v3.1.1';
 const CDN = 'evapp-cdn-v1';
 const KEEP = [CACHE, CDN, 'evapp-thumbs'];
-const SHELL = ['/', '/index.html', '/app.js', '/config.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon.png'];
+const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png'];
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const CDN_PRELOAD = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
@@ -41,6 +41,6 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(req)
       .then(r => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })
-      .catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('/index.html') : undefined)))
+      .catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match(new URL('index.html', self.registration.scope).href) : undefined)))
   );
 });

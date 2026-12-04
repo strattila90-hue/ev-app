@@ -6,6 +6,8 @@
 /* ---------- Alapok ---------- */
 const CFG = window.SMHD_CONFIG || {};
 const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+/* Az app címe (gyökérben és almappában, pl. GitHub Pages /ev-app/ alatt is működik) */
+const APP_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
 const LS_KEY = "evapp-store-v2", LS_UI = "evapp-ui-v2";
 const STATUSES = ["Megrendelve", "Elkészült", "Teljesítve"];
 const PAY = ["Készpénz", "Bankkártya", "Átutalás", "Utánvét", "Egyéb"];
@@ -259,7 +261,7 @@ const MORE = [
   ["Vállalkozás", [["biz", "Cég adatai", "Adószám, hivatalos dokumentumok"], ["set", "Beállítások", "Termékárak, mentés, telepítés"], ["share", "Megosztás", "Link és QR-kód másoknak"]]],
   ["Magamnak", [["motiv", "Motiváció", "Miért csinálom, céljaim"], ["draw", "Rajztábla", "Vázlatok, kikapcsolódás"]]]
 ];
-const SHELL_OK = (document.querySelector('meta[name="evapp-shell"]') || {}).content === "3.1.0";
+const SHELL_OK = (document.querySelector('meta[name="evapp-shell"]') || {}).content === "3.1.1";
 
 /* ---------- Állapotjelző ---------- */
 function paintStatus() {
@@ -360,13 +362,13 @@ async function authSubmit() {
       if (error) return fail(/confirm/i.test(error.message) ? "Előbb erősítsd meg az e-mail címed a kapott levélben." : "Hibás e-mail cím vagy jelszó.");
       auth.busy = false; auth.msg = "";
     } else if (ui.auth === "signup") {
-      const { data: d, error } = await sb.auth.signUp({ email: auth.lastEmail, password: pass, options: { emailRedirectTo: location.origin } });
+      const { data: d, error } = await sb.auth.signUp({ email: auth.lastEmail, password: pass, options: { emailRedirectTo: APP_URL } });
       if (error) return fail(authErr(error, "A regisztráció nem sikerült: "));
       if (d && d.user && Array.isArray(d.user.identities) && d.user.identities.length === 0) { ui.auth = "login"; return fail("Ezzel az e-mail címmel már van fiók, ne hozz létre újat. Lépj be, vagy használd az Elfelejtett jelszó lehetőséget."); }
       if (!d.session) { ui.auth = "login"; return ok("Küldtünk egy megerősítő e-mailt. Kattints a benne lévő linkre, utána lépj be."); }
       auth.busy = false;
     } else if (ui.auth === "reset") {
-      const { error } = await sb.auth.resetPasswordForEmail(auth.lastEmail, { redirectTo: location.origin });
+      const { error } = await sb.auth.resetPasswordForEmail(auth.lastEmail, { redirectTo: APP_URL });
       if (error) return fail(authErr(error, "Nem sikerült elküldeni: "));
       ui.auth = "login"; return ok("Ha ezzel az e-mail címmel van fiók, elküldtük a jelszó-visszaállító linket. Nézd meg a spam mappát is.");
     } else if (ui.auth === "newpass") {
@@ -1512,7 +1514,7 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); inst
 function drawQr() {
   const box = document.getElementById("qrBox"); if (!box) return;
   if (!window.qrcode) { box.innerHTML = '<p class="note">A QR-kód offline nem jeleníthető meg.</p>'; return; }
-  try { const q = window.qrcode(0, "M"); q.addData(location.origin + "/"); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+  try { const q = window.qrcode(0, "M"); q.addData(APP_URL); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
   catch (e) { box.innerHTML = ""; }
 }
 function vSet() {
@@ -1544,7 +1546,7 @@ function vSet() {
    ${standalone ? '<p class="note" style="margin:0">Az app telepítve fut ezen a készüléken.</p>' : installEvt ? '<button type="button" class="btn primary" data-action="install">Telepítés erre a telefonra</button>' : `<p class="note" style="margin:0">${ios ? "iPhone: Safariban a Megosztás gomb, majd „Főképernyőhöz adás”." : "Android: Chrome menü (⋮), majd „Alkalmazás telepítése” vagy „Hozzáadás a kezdőképernyőhöz”."}</p>`}
    <p class="note" style="margin:0">Oszd meg bárkivel: a QR-kódot a telefon kamerájával beolvasva megnyílik az EVAPP, és a saját telefonjára telepítheti. Mindenki saját fiókot kap, az adatait csak ő látja.</p>
    <div class="qr" id="qrBox" aria-label="QR-kód az app címével"></div>
-   <div class="copyline"><code>${esc(location.origin + "/")}</code><button type="button" class="btn small" data-action="copyLink">Másolás</button></div>
+   <div class="copyline"><code>${esc(APP_URL)}</code><button type="button" class="btn small" data-action="copyLink">Másolás</button></div>
    ${navigator.share ? '<button type="button" class="btn primary wide" data-action="shareApp">Megosztás (Messenger, e-mail, SMS…)</button>' : ""}
   </div></div>
 
@@ -1578,7 +1580,7 @@ function vSet() {
    <div class="btns"><button type="button" class="btn" data-action="sample">Mintaadatok betöltése</button><button type="button" class="btn" data-action="clearSample">Mintaadatok törlése</button>
    ${uiConfirm === "wipe" ? '<button type="button" class="btn danger solid" data-action="wipe">Igen, minden rendelés és kiadás törlése</button><button type="button" class="btn" data-action="cancelConfirm">Mégse</button>' : '<button type="button" class="btn danger" data-action="askWipe">Minden adat törlése</button>'}</div>
   </div></div>
-  <p class="note" style="text-align:center">EVAPP · Egyéni vállalkozás App · 3.1.0</p>
+  <p class="note" style="text-align:center">EVAPP · Egyéni vállalkozás App · 3.1.1</p>
   </div>`;
 }
 
@@ -2046,8 +2048,8 @@ const A = {
   pwOpen: () => { ui.pwOpen = !ui.pwOpen; render(true); if (ui.pwOpen) { const el = document.getElementById("pw-old"); if (el) el.focus(); } },
   authMode: (b) => { ui.auth = b.dataset.m; auth.msg = ""; render(true); },
   install: async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; render(true); },
-  shareApp: async () => { try { await navigator.share({ title: "EVAPP – Egyéni vállalkozás App", text: "Rendelések, kiadások, haszon és NAV kimutatás egy helyen. Telepítsd a telefonodra:", url: location.origin + "/" }); } catch (e) {} },
-  copyLink: async () => { try { await navigator.clipboard.writeText(location.origin + "/"); toast("Link másolva"); } catch (e) { toast("Jelöld ki és másold a linket kézzel."); } },
+  shareApp: async () => { try { await navigator.share({ title: "EVAPP – Egyéni vállalkozás App", text: "Rendelések, kiadások, haszon és NAV kimutatás egy helyen. Telepítsd a telefonodra:", url: APP_URL }); } catch (e) {} },
+  copyLink: async () => { try { await navigator.clipboard.writeText(APP_URL); toast("Link másolva"); } catch (e) { toast("Jelöld ki és másold a linket kézzel."); } },
   pickDoc: () => document.getElementById("docFile").click(),
   openDoc: (b) => openDoc(b.dataset.id),
   delDoc: (b) => deleteDoc(b.dataset.id),
@@ -2216,6 +2218,6 @@ new MutationObserver(() => { fsPage.update(); fsModal.update(); }).observe(docum
 render();
 if (CLOUD) initCloud();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
 }
 })();
