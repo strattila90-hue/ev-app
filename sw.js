@@ -4,7 +4,7 @@
 //   háttérben frissítve. Így net nélkül is elindul az app.
 // - A termékfotók bélyegképeit és a felismerő modellt az app maga tárolja (evapp-thumbs, transformers-cache),
 //   ezeket frissítéskor sem töröljük.
-const CACHE = 'evapp-shell-v3.5.0';
+const CACHE = 'evapp-shell-v3.5.1';
 const CDN = 'evapp-cdn-v1';
 const KEEP = [CACHE, CDN, 'evapp-thumbs'];
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png'];
@@ -22,8 +22,9 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  // régi app-verziók (és a tévedésből ide került M.E.D.V.E. példány) törlése; a fotó- és modell-tár marad
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => !KEEP.includes(k) && !k.startsWith('transformers')).map(k => caches.delete(k)))));
+  // régi app-verziók törlése; a fotó- és modell-tár marad.
+  // Más tárhoz nem nyúl: a github.io címen az összes app tára egy közös helyen van
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => !KEEP.includes(k) && k.startsWith('evapp-')).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {

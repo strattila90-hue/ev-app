@@ -266,7 +266,7 @@ const MORE = [
   ["Vállalkozás", [["biz", "Cég adatai", "Adószám, hivatalos dokumentumok"], ["set", "Beállítások", "Termékárak, mentés, telepítés"], ["share", "Megosztás", "Link és QR-kód másoknak"]]],
   ["Magamnak", [["motiv", "Motiváció", "Miért csinálom, céljaim"], ["draw", "Rajztábla", "Vázlatok, kikapcsolódás"]]]
 ];
-const APP_VER = "3.5.0";
+const APP_VER = "3.5.1";
 const SHELL_OK = (document.querySelector('meta[name="evapp-shell"]') || {}).content === APP_VER;
 
 /* ---------- Állapotjelző ---------- */
